@@ -55,3 +55,27 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
 .temas span{width:36px;height:36px;border-radius:50%;background:var(--c)}
 canvas{width:100%;height:200px}
 @media print{header,.tabs,button,.noprint{display:none!important}body{background:#fff}.card{break-inside:avoid;box-shadow:none}}
+/* Documentos y fotos */
+.minis{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.minis img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid var(--bd);cursor:zoom-in}
+.mini-ed{position:relative}
+.mini-ed button{position:absolute;top:-6px;right:-6px;padding:0;width:22px;height:22px;border-radius:50%;font-size:.7rem;background:var(--ro);color:#fff;border:0}
+.espacio{color:var(--mut);font-size:.8rem;text-align:center;display:block}
+.visor{position:fixed;inset:0;background:#000d;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px}
+.visor img{max-width:100%;max-height:85vh;border-radius:8px}
+/* Portada */
+#portada{position:fixed;inset:0;z-index:50;background:var(--bg) var(--huella);display:flex;align-items:center;justify-content:center;perspective:1400px;transition:opacity .4s .35s}
+#portada.abrir{opacity:0}
+.libro{width:min(86vw,340px);aspect-ratio:3/4.2}
+.tapa{position:relative;height:100%;border-radius:8px 22px 22px 8px;background:linear-gradient(145deg,var(--p),var(--p2));box-shadow:0 20px 40px #0004,inset 0 0 0 10px #ffffff22;color:#fff;transform-origin:left center;transition:transform .7s ease-in;cursor:pointer;overflow:hidden}
+.tapa::after{content:"";position:absolute;inset:0;background:var(--huella);opacity:.9;filter:invert(1);pointer-events:none}
+#portada.abrir .tapa{transform:rotateY(-105deg)}
+.lomo{position:absolute;left:0;top:0;bottom:0;width:22px;background:#0002;border-right:2px dashed #fff6}
+.tapa-in{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 20px 20px 40px}
+.sello{width:86px;height:86px;border-radius:50%;background:#fff;font-size:2.8rem;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px #0003}
+.pre{margin:16px 0 0;font-size:1.1rem;opacity:.9}
+.tapa h2{margin:0;font-size:2rem;font-weight:800;line-height:1.1;text-shadow:0 2px 6px #0003}
+.sub{margin:8px 0 14px;opacity:.9;font-size:.9rem;letter-spacing:.5px}
+.tapa-fotos{display:flex;margin-bottom:16px}
+.tapa-fotos .foto{width:52px;height:52px;font-size:1.5rem;margin-left:-10px;box-shadow:0 2px 6px #0003}
+.tapa .pri{background:#fff;color:var(--p);border-color:#fff}
