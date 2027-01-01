@@ -7,12 +7,12 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 // Secciones: campos {k,l,t(type),req}; "prox" = campo de próxima fecha (genera aviso)
 const SEC={
- vacunas:{n:'💉 Vacunas',campos:[{k:'nombre',l:'Vacuna',req:1},{k:'fecha',l:'Fecha aplicada',t:'date',req:1},{k:'prox',l:'Próxima dosis',t:'date'},{k:'lote',l:'Lote'},{k:'vet',l:'Veterinario'},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'nombre'},
- desparasitacion:{n:'🪱 Desparasitación',campos:[{k:'tipo',l:'Tipo',t:'sel',op:['Interna','Externa (pulgas/garrapatas)','Ambas'],req:1},{k:'producto',l:'Producto',req:1},{k:'fecha',l:'Fecha',t:'date',req:1},{k:'prox',l:'Próxima',t:'date'},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'producto'},
- peso:{n:'⚖️ Peso',campos:[{k:'fecha',l:'Fecha',t:'date',req:1},{k:'kg',l:'Peso (kg)',t:'num',req:1},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'kg',suf:' kg'},
- citas:{n:'🩺 Citas y consultas',campos:[{k:'fecha',l:'Fecha',t:'date',req:1},{k:'motivo',l:'Motivo',req:1},{k:'diag',l:'Diagnóstico'},{k:'trat',l:'Tratamiento',t:'area'},{k:'vet',l:'Veterinario / clínica'},{k:'costo',l:'Costo (₡)',t:'num'},{k:'prox',l:'Próxima cita / control',t:'date'}],orden:'fecha',tit:'motivo'},
- medicamentos:{n:'💊 Medicamentos',campos:[{k:'nombre',l:'Medicamento',req:1},{k:'dosis',l:'Dosis y horario'},{k:'inicio',l:'Inicio',t:'date',req:1},{k:'fin',l:'Fin',t:'date'},{k:'motivo',l:'Para qué'},{k:'nota',l:'Notas',t:'area'}],orden:'inicio',tit:'nombre'},
- salud:{n:'📋 Alergias y cirugías',campos:[{k:'tipo',l:'Tipo',t:'sel',op:['Alergia','Enfermedad','Cirugía','Esterilización','Otro'],req:1},{k:'desc',l:'Descripción',req:1},{k:'fecha',l:'Fecha',t:'date'},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'desc'}
+ vacunas:{c:'#5b8def',n:'💉 Vacunas',campos:[{k:'nombre',l:'Vacuna',req:1},{k:'fecha',l:'Fecha aplicada',t:'date',req:1},{k:'prox',l:'Próxima dosis',t:'date'},{k:'lote',l:'Lote'},{k:'vet',l:'Veterinario'},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'nombre'},
+ desparasitacion:{c:'#3fb68b',n:'🪱 Desparasitación',campos:[{k:'tipo',l:'Tipo',t:'sel',op:['Interna','Externa (pulgas/garrapatas)','Ambas'],req:1},{k:'producto',l:'Producto',req:1},{k:'fecha',l:'Fecha',t:'date',req:1},{k:'prox',l:'Próxima',t:'date'},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'producto'},
+ peso:{c:'#f0a030',n:'⚖️ Peso',campos:[{k:'fecha',l:'Fecha',t:'date',req:1},{k:'kg',l:'Peso (kg)',t:'num',req:1},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'kg',suf:' kg'},
+ citas:{c:'#e0607e',n:'🩺 Citas y consultas',campos:[{k:'fecha',l:'Fecha',t:'date',req:1},{k:'motivo',l:'Motivo',req:1},{k:'diag',l:'Diagnóstico'},{k:'trat',l:'Tratamiento',t:'area'},{k:'vet',l:'Veterinario / clínica'},{k:'costo',l:'Costo (₡)',t:'num'},{k:'prox',l:'Próxima cita / control',t:'date'}],orden:'fecha',tit:'motivo'},
+ medicamentos:{c:'#9b6ee0',n:'💊 Medicamentos',campos:[{k:'nombre',l:'Medicamento',req:1},{k:'dosis',l:'Dosis y horario'},{k:'inicio',l:'Inicio',t:'date',req:1},{k:'fin',l:'Fin',t:'date'},{k:'motivo',l:'Para qué'},{k:'nota',l:'Notas',t:'area'}],orden:'inicio',tit:'nombre'},
+ salud:{c:'#e07b4f',n:'📋 Alergias y cirugías',campos:[{k:'tipo',l:'Tipo',t:'sel',op:['Alergia','Enfermedad','Cirugía','Esterilización','Otro'],req:1},{k:'desc',l:'Descripción',req:1},{k:'fecha',l:'Fecha',t:'date'},{k:'nota',l:'Notas',t:'area'}],orden:'fecha',tit:'desc'}
 };
 const PERFIL=[{k:'nombre',l:'Nombre',req:1},{k:'especie',l:'Especie',t:'sel',op:['Perro','Gato','Conejo','Ave','Otro'],req:1},{k:'raza',l:'Raza'},{k:'sexo',l:'Sexo',t:'sel',op:['Macho','Hembra']},{k:'nac',l:'Fecha de nacimiento',t:'date'},{k:'color',l:'Color / señas'},{k:'chip',l:'Microchip / placa'},{k:'vet',l:'Veterinario de cabecera (nombre y teléfono)'},{k:'nota',l:'Notas',t:'area'}];
 
@@ -35,18 +35,18 @@ function render(){
   const app=document.getElementById('app');
   if(!vista.id){
     const prox=proximos(S.mascotas);
-    app.innerHTML=`<div class="fila noprint" style="justify-content:space-between"><h2 style="margin:0">Mis mascotas</h2><button class="pri" id="nueva">+ Agregar mascota</button></div>
+    app.innerHTML=`<div class="fila noprint" style="justify-content:space-between"><h2 class="tit-sec">Mis mascotas</h2><button class="pri" id="nueva">+ Agregar mascota</button></div>
     ${S.mascotas.length?`<div class="grid">${S.mascotas.map(m=>`<div class="card mascota" data-id="${m.id}">${avatar(m)}<div><b>${esc(m.nombre)}</b></div><small>${esc(m.especie||'')} ${edad(m.nac)?'· '+edad(m.nac):''}</small></div>`).join('')}</div>`:'<div class="vacio">Todavía no hay mascotas. Tocá “Agregar mascota”.</div>'}
-    <h3>Próximos pendientes</h3>${listaProx(prox,true)}`;
+    <h3 class="tit-sec">📅 Próximos pendientes</h3>${listaProx(prox,true)}`;
     document.getElementById('nueva').onclick=()=>formPerfil();
     app.querySelectorAll('.mascota').forEach(e=>e.onclick=()=>{vista={id:e.dataset.id,tab:'resumen'};render()});
     return;
   }
   const m=masc();if(!m){vista.id=null;return render()}
-  const tabs=[['resumen','🐾 Resumen'],...Object.entries(SEC).map(([k,s])=>[k,s.n])];
+  const tabs=[['resumen','🐾 Resumen','var(--p)'],...Object.entries(SEC).map(([k,s])=>[k,s.n,s.c])];
   app.innerHTML=`<button id="atras" class="noprint">← Mis mascotas</button>
-  <div class="card perfil">${avatar(m)}<div><h2 style="margin:0">${esc(m.nombre)}</h2><small>${esc([m.especie,m.raza,m.sexo,edad(m.nac)].filter(Boolean).join(' · '))}</small></div></div>
-  <div class="tabs noprint">${tabs.map(([k,n])=>`<button data-t="${k}" class="${vista.tab===k?'act':''}">${n}</button>`).join('')}</div>
+  <div class="card perfil"><div class="perfil-banda"></div>${avatar(m)}<div><h2>${esc(m.nombre)}</h2><small>${esc([m.especie,m.raza,m.sexo,edad(m.nac)].filter(Boolean).join(' · '))}</small></div></div>
+  <div class="tabs noprint">${tabs.map(([k,n,c])=>`<button data-t="${k}" style="--c:${c}" class="${vista.tab===k?'act':''}">${n}</button>`).join('')}</div>
   <div id="cont"></div>`;
   document.getElementById('atras').onclick=()=>{vista.id=null;render()};
   app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{vista.tab=b.dataset.t;render()});
@@ -69,8 +69,8 @@ function resumen(m){
   const c=document.getElementById('cont');
   const pesos=(m.peso||[]).slice().sort((a,b)=>a.fecha<b.fecha?-1:1);
   const ult=pesos[pesos.length-1];
-  c.innerHTML=`<h3>Próximos pendientes</h3>${listaProx(proximos([m]),false)}
-  <div class="card"><b>Datos</b>${PERFIL.filter(f=>m[f.k]&&f.k!=='nombre').map(f=>`<div class="reg"><span>${f.l}</span><span>${esc(f.t==='date'?fmtF(m[f.k]):m[f.k])}</span></div>`).join('')}${ult?`<div class="reg"><span>Último peso</span><span>${ult.kg} kg (${fmtF(ult.fecha)})</span></div>`:''}</div>
+  c.innerHTML=`<h3 class="tit-sec">📅 Próximos pendientes</h3>${listaProx(proximos([m]),false)}
+  <div class="card"><h3 class="tit-sec">📖 Datos</h3>${PERFIL.filter(f=>m[f.k]&&f.k!=='nombre').map(f=>`<div class="reg"><span>${f.l}</span><span>${esc(f.t==='date'?fmtF(m[f.k]):m[f.k])}</span></div>`).join('')}${ult?`<div class="reg"><span>Último peso</span><span>${ult.kg} kg (${fmtF(ult.fecha)})</span></div>`:''}</div>
   <div class="fila noprint" style="justify-content:flex-start"><button id="ed">✏️ Editar datos</button><button id="pr">🖨️ Imprimir / PDF</button><button id="del" class="pel">🗑️ Eliminar mascota</button></div>`;
   document.getElementById('ed').onclick=()=>formPerfil(m);
   document.getElementById('pr').onclick=()=>imprimir(m);
@@ -79,9 +79,9 @@ function resumen(m){
 function seccion(m,k){
   const s=SEC[k],c=document.getElementById('cont');
   const regs=(m[k]||[]).slice().sort((a,b)=>(b[s.orden]||'')<(a[s.orden]||'')?-1:1);
-  c.innerHTML=`<div class="fila noprint" style="justify-content:space-between"><h3 style="margin:0">${s.n}</h3><button class="pri" id="add">+ Agregar</button></div>
+  c.innerHTML=`<div class="fila noprint" style="justify-content:space-between"><h3 class="tit-sec" style="--c:${s.c}">${s.n}</h3><button class="pri" id="add" style="background:${s.c};border-color:${s.c}">+ Agregar</button></div>
   ${k==='peso'&&regs.length>1?'<div class="card"><canvas id="gr" width="700" height="280"></canvas></div>':''}
-  <div class="card">${regs.length?regs.map(r=>{const e=r.prox&&!r.hecho?estado(r.prox):null;return`<div class="reg"><div><b>${esc(r[s.tit])}${s.suf||''}</b> <small style="display:inline">${fmtF(r[s.orden])}</small>
+  <div class="card sec" style="--c:${s.c}">${regs.length?regs.map(r=>{const e=r.prox&&!r.hecho?estado(r.prox):null;return`<div class="reg"><div><b>${esc(r[s.tit])}${s.suf||''}</b> <small style="display:inline">${fmtF(r[s.orden])}</small>
   ${s.campos.filter(f=>!['nota'].includes(f.k)&&f.k!==s.tit&&f.k!==s.orden&&r[f.k]).map(f=>`<small>${f.l}: ${esc(f.t==='date'?fmtF(r[f.k]):r[f.k])}</small>`).join('')}
   ${r.nota?`<small>📝 ${esc(r.nota)}</small>`:''}${e?`<span class="tag ${e[0]}">${e[1]}</span>`:''}</div>
   <div class="noprint" style="white-space:nowrap"><button data-e="${r.id}">✏️</button> <button class="pel" data-d="${r.id}">🗑️</button></div></div>`}).join(''):'<div class="vacio">Sin registros todavía.</div>'}</div>`;
@@ -93,7 +93,7 @@ function seccion(m,k){
 function grafica(p){
   const cv=document.getElementById('gr');if(!cv)return;const g=cv.getContext('2d'),W=cv.width,H=cv.height,pd=36;
   const v=p.map(x=>+x.kg),mn=Math.min(...v),mx=Math.max(...v),r=(mx-mn)||1;
-  g.clearRect(0,0,W,H);g.strokeStyle='#2f8f83';g.fillStyle='#2f8f83';g.lineWidth=3;g.font='13px sans-serif';g.beginPath();
+  g.clearRect(0,0,W,H);const pc=getComputedStyle(document.documentElement).getPropertyValue('--p').trim();g.strokeStyle=pc;g.fillStyle=pc;g.lineWidth=3;g.font='13px sans-serif';g.beginPath();
   p.forEach((x,i)=>{const X=pd+i*(W-2*pd)/(p.length-1),Y=H-pd-(v[i]-mn)/r*(H-2*pd);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
   p.forEach((x,i)=>{const X=pd+i*(W-2*pd)/(p.length-1),Y=H-pd-(v[i]-mn)/r*(H-2*pd);g.beginPath();g.arc(X,Y,4,0,7);g.fill();g.fillText(v[i],X-8,Y-8);if(i===0||i===p.length-1)g.fillText(fmtF(x.fecha).slice(0,5),X-14,H-10)});
 }
@@ -140,6 +140,14 @@ document.getElementById('fileImport').onchange=e=>{
   r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.mascotas))throw 0;
     if(confirm('Esto REEMPLAZA los datos de este dispositivo. ¿Continuar?')){S=d;guardar();vista={id:null,tab:'resumen'};render()}}catch(x){alert('Archivo no válido')}};
   r.readAsText(f);e.target.value='';
+};
+const TEMAS={menta:['Menta','#2f8f83'],rosa:['Rosa','#d9668f'],lavanda:['Lavanda','#8a6cd1'],cielo:['Cielo','#3c8dd6'],durazno:['Durazno','#e07b4f'],cafe:['Café','#8c6a4f']};
+function aplicarTema(t){document.documentElement.dataset.tema=TEMAS[t]?t:'menta'}
+aplicarTema(localStorage.getItem(KEY+'_tema'));
+document.getElementById('btnTema').onclick=()=>{
+  abrir(`<h3>🎨 Elegí los colores</h3><div class="temas">${Object.entries(TEMAS).map(([k,[n,c]])=>`<button data-tm="${k}" style="--c:${c}"><span></span>${n}</button>`).join('')}</div><div class="fila"><button id="c">Listo</button></div>`);
+  document.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{localStorage.setItem(KEY+'_tema',b.dataset.tm);aplicarTema(b.dataset.tm)});
+  document.getElementById('c').onclick=cerrar;
 };
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')cerrar()};
 render();

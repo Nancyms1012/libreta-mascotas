@@ -4,12 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>🐾 Libreta de Mascotas</title>
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
 <header>
-  <h1>🐾 Libreta de Mascotas</h1>
+  <h1><span class="logo">🐾</span> Libreta de Mascotas</h1>
   <div class="acciones">
+    <button id="btnTema" title="Colores">🎨</button>
     <button id="btnExport" title="Descargar respaldo">📤 Respaldo</button>
     <button id="btnImport" title="Cargar respaldo">📥 Importar</button>
     <input type="file" id="fileImport" accept=".json" hidden>
@@ -17,6 +20,6 @@
 </header>
 <main id="app"></main>
 <div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
