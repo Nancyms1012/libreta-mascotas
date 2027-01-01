@@ -4,4 +4,5 @@
 - Secciones definidas en objeto SEC de app.js (campos genéricos; campo "prox" genera pendiente rojo/amarillo ≤30 d/verde).
 - Respaldo export/import JSON. Imprimir = window.print con CSS @media print.
 - Subir ?v=N en index.html tras cada cambio. UI en español con voseo.
-- Pendientes: probar en celular real, documentos/fotos, nube (Supabase/KV), notificaciones push.
+- Documentos y fotos (SEC.documentos, imgs[] JPEG 1400px q.72 via achicar()); portada tipo libreta 1 vez por sesión (sessionStorage lm_portada); tema en localStorage libretaMascotas_v1_tema.
+- Pendientes: probar en celular real, PDF (requiere nube), nube (Supabase/KV), notificaciones push.
