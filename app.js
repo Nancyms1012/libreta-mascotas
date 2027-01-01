@@ -51,6 +51,7 @@ function render(){
   document.getElementById('atras').onclick=()=>{vista.id=null;render()};
   app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{vista.tab=b.dataset.t;render()});
   vista.tab==='resumen'?resumen(m):seccion(m,vista.tab);
+  const ta=app.querySelector('.tabs .act');if(ta)ta.scrollIntoView({inline:'center',block:'nearest'});
 }
 
 function proximos(lista){
