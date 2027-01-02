@@ -252,7 +252,7 @@ caso('7b. conflicto: lo local es más nuevo, gana y sube',async()=>{
   await hasta(()=>srv.fila.datos.mascotas[0].nombre==='Cambio local','sube lo local');
   await hasta(()=>c.est()==='ok','estado ok');
   assert.strictEqual(c.S().mascotas[0].nombre,'Cambio local');
-  assert.strictEqual(c.raw(AK),null);
+  assert.deepStrictEqual(c.ls(AK).mascotas[0].nombre,'Cambio nube','lo remoto descartado queda en antes_nube');
   assert.strictEqual(c.meta().base,srv.fila.actualizado_en);
 });
 
@@ -349,6 +349,74 @@ caso('11. sesión vencida: datos intactos y estado sin sesión',async()=>{
   const c2=cargarApp({srv:srv2,datos,meta:metaSesion({sesion:vencida})});
   await hasta(()=>c2.est()==='offline','sin conexión al refrescar');
   assert(c2.meta().sesion,'la sesión se conserva si solo falló la red');
+});
+
+caso('13. sin espacio para la copia antes_nube: no se descarta nada y se avisa',async()=>{
+  for(const lado of ['nube','local']){
+    const srv=crearServidor();srv.escribir({mascotas:[masc('m1','Base')]});
+    const c=cargarApp({srv,datos:{mascotas:[masc('m1','Base')]},meta:metaSesion({base:srv.fila.actualizado_en})});
+    await hasta(()=>c.est()==='ok','ok inicial');
+    const orig=c.w.Storage.prototype.setItem;
+    c.w.Storage.prototype.setItem=function(k,v){if(k===AK)throw new Error('QuotaExceeded');return orig.call(this,k,v)};
+    srv.escribir({mascotas:[masc('m1','Cambio nube')]},lado==='nube'?Date.now()+60000:Date.now()-60000);
+    await espera(5);
+    c.eval("S.mascotas[0].nombre='Cambio local';guardar()");
+    c.w.dispatchEvent(new c.w.Event('online'));
+    await hasta(()=>c.est()==='error','error por falta de copia ('+lado+')');
+    assert.strictEqual(c.S().mascotas[0].nombre,'Cambio local','lo local sigue ('+lado+')');
+    assert.strictEqual(srv.fila.datos.mascotas[0].nombre,'Cambio nube','la nube no se pisó ('+lado+')');
+    assert.strictEqual(c.meta().sucio,true);
+  }
+});
+caso('13b. la copia antes_nube se libera tras 7 días con sincronización correcta',async()=>{
+  const srv=crearServidor();srv.escribir({mascotas:[masc('m1','Rex')]});
+  const vieja=Date.now()-8*864e5;
+  const c=cargarApp({srv,datos:{mascotas:[masc('m1','Rex')]},ls:{[AK]:'{"mascotas":[]}'},meta:metaSesion({base:srv.fila.actualizado_en,antesTs:vieja})});
+  await hasta(()=>c.est()==='ok','ok');
+  assert.strictEqual(c.raw(AK),null);
+  const c2=cargarApp({srv,datos:{mascotas:[masc('m1','Rex')]},ls:{[AK]:'{"mascotas":[]}'},meta:metaSesion({base:srv.fila.actualizado_en,antesTs:Date.now()})});
+  await hasta(()=>c2.est()==='ok','ok 2');
+  assert.notStrictEqual(c2.raw(AK),null,'copia reciente se conserva');
+});
+caso('14. entrar con otra cuenta con datos locales pide confirmación',async()=>{
+  for(const acepta of [false,true]){
+    const srv=crearServidor(),c=cargarApp({srv,datos:{mascotas:[masc('m1','De otra cuenta')]},meta:metaSesion({sesion:null,uid:'99999999-0000-0000-0000-000000000000'})});
+    let preguntas=0;c.w.confirm=()=>{preguntas++;return acepta};
+    const d=c.w.document;d.getElementById('btnNube').click();d.getElementById('nCorreo').value=CORREO;d.getElementById('nClave').value=CLAVE;d.getElementById('nEntrar').click();
+    if(!acepta){
+      await hasta(()=>/mezclar/.test(d.getElementById('nErr').textContent),'mensaje de cancelación');
+      assert.strictEqual(preguntas,1);assert.strictEqual(c.meta().sesion,null);assert.strictEqual(srv.fila,null);
+    }else{
+      await hasta(()=>c.est()==='ok','sincroniza si acepta');assert.strictEqual(preguntas,1);
+      assert.strictEqual(srv.fila.datos.mascotas[0].nombre,'De otra cuenta');
+    }
+  }
+});
+caso('15. foto de tipo no soportado: no cuenta como fallo ni reintenta sin fin',async()=>{
+  const gif='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const srv=crearServidor(),c=cargarApp({srv,datos:{mascotas:[masc('m1','Luna',{foto:gif})]},meta:metaSesion()});
+  await hasta(()=>c.est()==='ok','queda ok');
+  assert.strictEqual(c.S().mascotas[0].foto,gif,'el gif sigue local');
+  assert.strictEqual(srv.objetos.size,0);
+  const n=srv.log.length;c.w.dispatchEvent(new c.w.Event('online'));await espera(60);
+  assert(!srv.log.slice(n).some(x=>/^(PATCH|POST) /.test(x)),'no vuelve a subir en vano');
+  assert.strictEqual(c.pendientes(),0,'sin reintentos agendados');
+});
+caso('16. refs sb: con rutas raras no se piden a la red',async()=>{
+  const malas=['sb:../../rest/v1/lm_libreta','sb:'+UID+'/../../rest/v1/x','sb:'+UID+'/..','sb:otro/foto.jpg'];
+  const srv=crearServidor(),c=cargarApp({srv,datos:{mascotas:[masc('m1','Luna',{foto:malas[0],documentos:[{id:'d',imgs:malas.slice(1)}]})]},meta:metaSesion()});
+  await hasta(()=>c.est()==='ok','ok');
+  await espera(50);
+  assert.strictEqual(srv.gets(),0,'ningún GET a Storage');
+  assert(!srv.log.some(x=>x.includes('..')||x.startsWith('GET /rest/v1/x')));
+  await hasta(()=>c.w.document.querySelector('img[data-sb]').classList.contains('sin-foto'),'queda sin-foto');
+});
+caso('17. cerrar sesión invalida el token en el servidor',async()=>{
+  const srv=crearServidor(),c=cargarApp({srv,datos:{mascotas:[masc('m1','Rex')]},meta:metaSesion()});
+  await hasta(()=>c.est()==='ok','ok');
+  const d=c.w.document;d.getElementById('btnNube').click();d.getElementById('nSalir').click();
+  await hasta(()=>srv.log.includes('POST /auth/v1/logout'),'llamó a logout');
+  assert.strictEqual(c.meta().sesion,null);assert.strictEqual(c.btn(),'☁ Entrar');
 });
 
 caso('12. sin NUBE la app funciona igual',async()=>{

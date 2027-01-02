@@ -7,9 +7,9 @@ const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 const MK='libretaMascotas_v1_nube',AK='libretaMascotas_v1_antes_nube',BUCKET='libreta-mascotas';
 const GIF='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const ET={off:['☁ Entrar','Sin sesión'],ok:['☁ ✓','Sincronizado'],sync:['☁ …','Sincronizando...'],pend:['☁ ⏳','Hay cambios pendientes de subir'],offline:['☁ 📴','Sin conexión. Se sincroniza cuando vuelva internet'],error:['☁ ⚠','Error al sincronizar']};
-let A=null,est='off',msg='',prog='',corriendo=false,repetir=false,timer=null,reint=null,espera=0,refP=null;
+let omit=0,A=null,est='off',msg='',prog='',corriendo=false,repetir=false,timer=null,reint=null,espera=0,refP=null;
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const vM=()=>({sesion:null,uid:null,base:null,sucio:false,localMod:0,ver:0,ultima:null});
+const vM=()=>({sesion:null,uid:null,base:null,sucio:false,localMod:0,ver:0,ultima:null,antesTs:0});
 let M=(()=>{try{return{...vM(),...JSON.parse(localStorage.getItem(MK))}}catch(e){return vM()}})();
 const gM=()=>{try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}};
 const err=(t,x)=>Object.assign(new Error(t),x);
@@ -36,7 +36,11 @@ async function rest(ruta,o){const r=await http(ruta,o);if(!r.ok){let t='';try{t=
 async function entrar(correo,clave){
   const r=await pedirToken('password',{email:correo,password:clave});
   if(!r.ok)throw err(r.status===400||r.status===401?'Correo o contraseña incorrectos':'No se pudo entrar (error '+r.status+')');
-  const j=await r.json();if(M.uid&&j.user&&M.uid!==j.user.id)M.base=null;
+  const j=await r.json();
+  if(M.uid&&j.user&&M.uid!==j.user.id){
+    if(A&&(A.leer().mascotas||[]).length&&!confirm('Los datos de este celular son de otra cuenta. Si seguís, se mezclan con los de esta cuenta y se suben a ella. ¿Continuar?'))throw err('Entrada cancelada para no mezclar datos de otra cuenta');
+    M.base=null;
+  }
   guardarSesion(j);
 }
 
@@ -44,13 +48,15 @@ async function entrar(correo,clave){
 const mem=new Map(),urls=new Map(),vuelo=new Map();let dbP=null;
 const db=()=>dbP||(dbP=new Promise(ok=>{try{const q=indexedDB.open('libretaMascotas_fotos',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>ok(q.result);q.onerror=q.onblocked=()=>ok(null)}catch(e){ok(null)}}));
 const idb=(modo,fn)=>db().then(d=>d?new Promise(ok=>{try{const t=d.transaction('f',modo),r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ok(null)}catch(e){ok(null)}}):null);
+const refOk=ref=>/^sb:[\w-]+\/[\w-][\w.-]*$/.test(ref);
 const rutaDe=ref=>ref.slice(3).split('/').map(encodeURIComponent).join('/');
 function blob(ref){
+  if(!refOk(ref))return Promise.resolve(null);
   if(mem.has(ref))return Promise.resolve(mem.get(ref));
   if(vuelo.has(ref))return vuelo.get(ref);
   const p=(async()=>{
     let b=await idb('readonly',s=>s.get(ref));
-    if(!b){if(!M.sesion)return null;const r=await http('/storage/v1/object/authenticated/'+BUCKET+'/'+rutaDe(ref));if(!r.ok)return null;b=await r.blob();await idb('readwrite',s=>s.put(b,ref))}
+    if(!b){if(!M.sesion||!ref.startsWith('sb:'+M.uid+'/'))return null;const r=await http('/storage/v1/object/authenticated/'+BUCKET+'/'+rutaDe(ref));if(!r.ok)return null;b=await r.blob();await idb('readwrite',s=>s.put(b,ref))}
     mem.set(ref,b);return b;
   })().catch(()=>null).finally(()=>vuelo.delete(ref));
   vuelo.set(ref,p);return p;
@@ -77,7 +83,8 @@ function mapear(o,f){
   if(Array.isArray(o))for(let i=0;i<o.length;i++)paso(o,i);else if(o&&typeof o==='object')for(const k in o)paso(o,k);
 }
 const recoger=(S,pre)=>{const s=new Set();mapear(S,v=>{if(v.startsWith(pre))s.add(v);return v});return[...s]};
-const hayB64=S=>recoger(S,'data:image/').length>0;
+const subible=d=>{const b=dataABlob(d);return!!(b&&EXT[b.type])};
+const hayB64=S=>recoger(S,'data:image/').some(subible);
 function dataABlob(d){
   const m=/^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i.exec(d);if(!m)return null;
   try{const bin=atob(m[2]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m[1].toLowerCase()})}catch(e){return null}
@@ -87,10 +94,11 @@ const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 
 // Sube las imágenes base64 y las reemplaza por sb:<ruta> solo después de que Storage respondió OK. Devuelve la cantidad de fallos.
 async function migrar(){
+  omit=0;
   const lista=recoger(A.leer(),'data:image/');let fallos=0,cambio=false,n=0;
   for(const d of lista){
     n++;prog='Subiendo fotos '+n+'/'+lista.length;pintar();
-    const b=dataABlob(d);if(!b||!EXT[b.type]){fallos++;continue}
+    const b=dataABlob(d);if(!b||!EXT[b.type]){omit++;continue}
     const ref='sb:'+M.uid+'/'+nuevoId()+'.'+EXT[b.type];
     let r;try{r=await http('/storage/v1/object/'+BUCKET+'/'+rutaDe(ref),{method:'POST',headers:{'Content-Type':b.type,'x-upsert':'false'},body:b})}catch(e){if(e.red)throw e;fallos++;continue}
     if(!r.ok){fallos++;continue}
@@ -119,7 +127,14 @@ function fusionar(L,R,pl){
 }
 
 // ---- Sincronización ----
-const antes=S=>{try{localStorage.setItem(AK,JSON.stringify(S))}catch(e){}};
+// Copia de una sola ranura de lo que se va a descartar. Devuelve false si no se pudo guardar (y entonces no se descarta nada).
+const antes=S=>{
+  const prev=localStorage.getItem(AK);
+  try{localStorage.removeItem(AK);localStorage.setItem(AK,JSON.stringify(S));M.antesTs=Date.now();gM();return true}
+  catch(e){if(prev!=null)try{localStorage.setItem(AK,prev)}catch(_){}return false}
+};
+const sinCopia=()=>err('No hay espacio en el celular para guardar una copia de seguridad antes de sincronizar. Liberá espacio (por ejemplo exportando un respaldo y borrando fotos) y probá de nuevo.');
+const SIETE_DIAS=7*864e5;
 async function obtenerTs(){const a=await(await rest('/rest/v1/lm_libreta?select=actualizado_en')).json();return a[0]?a[0].actualizado_en:null}
 async function bajarFila(){
   const a=await(await rest('/rest/v1/lm_libreta?select=datos,actualizado_en')).json(),f=a[0];
@@ -133,12 +148,12 @@ async function ciclo(){
     if(ts&&ts!==M.base){
       const rd=await bajarFila(),rl=rd.datos.mascotas.length>0;
       if(M.base==null&&loc){ // primera vinculación: fusionar, o gana lo local si la nube está vacía
-        if(rl){if(A.ocupado())return{posp:1};antes(S);const pl=M.sucio||M.localMod>Date.parse(rd.ts);A.poner(fusionar(S,rd.datos,pl));M.localMod=Date.now();M.ver++}
+        if(rl){if(A.ocupado())return{posp:1};if(!antes(S))throw sinCopia();const pl=M.sucio||M.localMod>Date.parse(rd.ts);A.poner(fusionar(S,rd.datos,pl));M.localMod=Date.now();M.ver++}
         M.base=rd.ts;M.sucio=true;gM();continue;
       }
-      if(M.sucio&&M.localMod>Date.parse(rd.ts)){M.base=rd.ts;gM();continue} // gana lo local: se sube encima
+      if(M.sucio&&M.localMod>Date.parse(rd.ts)){if(!antes(rd.datos))throw sinCopia();M.base=rd.ts;gM();continue} // gana lo local: se sube encima, con copia de lo remoto
       if(A.ocupado())return{posp:1};
-      if(M.sucio)antes(S);
+      if(M.sucio&&!antes(S))throw sinCopia();
       A.poner(rd.datos);M.base=rd.ts;M.sucio=false;gM();continue;
     }
     if(!ts&&!loc){M.sucio=false;gM();return{fallos}} // no se crea fila hasta que haya datos
@@ -170,7 +185,12 @@ async function sincronizar(){
       const r=await ciclo();
       if(r.posp){est='pend';clearTimeout(reint);reint=setTimeout(sincronizar,5000)}
       else if(r.fallos){est='error';msg='No se pudieron subir '+r.fallos+' fotos; siguen guardadas en el celular.';reintentar()}
-      else{est=M.sucio?'pend':'ok';espera=0;M.ultima=Date.now();gM()}
+      else{
+        est=M.sucio?'pend':'ok';espera=0;M.ultima=Date.now();
+        msg=omit?omit+' foto(s) en un formato no compatible quedan solo en este celular.':'';
+        if(!M.sucio&&M.antesTs&&Date.now()-M.antesTs>SIETE_DIAS){try{localStorage.removeItem(AK)}catch(e){}M.antesTs=0}
+        gM();
+      }
       precargar().catch(()=>{});hidratar(document);
     }catch(e){
       if(e.vencida||e.sinsesion){est='off';msg=e.message}
@@ -216,7 +236,10 @@ function panel(){
   document.getElementById('nSync').onclick=sincronizar;
   document.getElementById('nSalir').onclick=()=>{
     if(!confirm('¿Cerrar sesión? Tus datos quedan en este celular. Las fotos que estén solo en la nube no se verán hasta que vuelvas a entrar (las que ya viste en este celular sí).'))return;
-    clearTimeout(timer);clearTimeout(reint);M.sesion=null;gM();est='off';msg='';A.cerrar();pintar();
+    clearTimeout(timer);clearTimeout(reint);
+    const tok=M.sesion.access_token;
+    try{fetch(URL_+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+tok}}).catch(()=>{})}catch(e){}
+    M.sesion=null;gM();est='off';msg='';A.cerrar();pintar();
   };
 }
 

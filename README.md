@@ -33,9 +33,9 @@ Si entrás con tu cuenta (botón ☁ arriba), la libreta y las fotos se guardan 
 
 ## Limitaciones conocidas
 
-- Toda la libreta es un solo JSON por cuenta. Si editás en dos aparatos a la vez, gana el último que guarde. La primera vez que vinculás un aparato con datos, se fusionan por mascota.
+- Toda la libreta es un solo JSON por cuenta. Si editás en dos aparatos a la vez, gana el último que guarde, y lo que pierde queda en una copia de seguridad (`antes_nube`, una sola ranura, se libera a los 7 días). Si no hay espacio para esa copia, no se sincroniza y se muestra un error. Si entrás con otra cuenta en un celular con datos de la anterior, te pide confirmación antes de mezclarlos. Las fotos en formato no compatible (no jpeg/png/webp) quedan solo en el celular. La primera vez que vinculás un aparato con datos, se fusionan por mascota.
 - Al quitar una foto, el archivo queda en la nube (no se borra).
-- Al cerrar sesión, los datos y las fotos ya vistas quedan en el celular. Las fotos que solo estén en la nube no se ven hasta volver a entrar.
+- Al cerrar sesión se invalida la sesión en el servidor; los datos y las fotos ya vistas quedan en el celular. Las fotos que solo estén en la nube no se ven hasta volver a entrar.
 - No hay recuperación de contraseña desde la app.
 - No se actualiza en tiempo real: se refresca al sincronizar o al volver a la pestaña.
 - Fotos jpeg, png o webp de hasta 10 MB.
@@ -49,3 +49,5 @@ Las dependencias (jsdom, fake-indexeddb) están fuera del repo:
 NODE_PATH=/projects/sandbox/nube-test-env/node_modules node tests/humo.test.js
 NODE_PATH=/projects/sandbox/nube-test-env/node_modules node tests/nube.test.js
 ```
+
+Nota para Nancy: en el panel de Supabase (Authentication) conviene desactivar el registro público de usuarios, porque la llave anon es pública.
