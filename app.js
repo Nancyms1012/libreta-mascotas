@@ -117,7 +117,7 @@ function resumen(m){
   const ult=pesos[pesos.length-1];
   c.innerHTML=`<h3 class="tit-sec">📅 Próximos pendientes</h3>${listaProx(proximos([m]),false)}
   ${fichaMedica(m)}${tarjetaCast(m)}
-  <div class="card"><h3 class="tit-sec">📖 Datos</h3>${PERFIL.filter(f=>m[f.k]&&!['nombre','castrado','fcast','sangre','cronicas'].includes(f.k)).map(f=>`<div class="reg"><span>${f.l}</span><span>${esc(f.t==='date'?fmtF(m[f.k]):m[f.k])}</span></div>`).join('')}${ult?`<div class="reg"><span>Último peso</span><span>${ult.kg} kg (${fmtF(ult.fecha)})</span></div>`:''}</div>
+  <div class="card"><h3 class="tit-sec">📖 Datos</h3>${PERFIL.filter(f=>m[f.k]&&!['nombre','castrado','fcast','sangre','cronicas'].includes(f.k)).map(f=>`<div class="reg"><span>${f.l}</span><span>${esc(f.t==='date'?fmtF(m[f.k]):m[f.k])}</span></div>`).join('')}</div>
   <div class="fila noprint" style="justify-content:flex-start"><button id="ed">✏️ Editar datos</button><button id="pr">🖨️ Imprimir / PDF</button><button id="del" class="pel">🗑️ Eliminar mascota</button></div>`;
   document.getElementById('ed').onclick=()=>formPerfil(m);
   const bg=document.getElementById('guia');if(bg)bg.onclick=verGuia;
