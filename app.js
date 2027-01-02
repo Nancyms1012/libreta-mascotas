@@ -19,11 +19,13 @@ const PERFIL=[{k:'nombre',l:'Nombre',req:1},{k:'especie',l:'Especie',t:'sel',op:
 
 let S=cargar(),vista={id:null,tab:'resumen'};
 function cargar(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.mascotas))return d}catch(e){}return{mascotas:[]}}
-function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){alert('No hay espacio suficiente en este celular para guardar esto. Borrá algunas fotos o documentos viejos (antes hacé un respaldo).');return false}}
+function persistir(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function guardar(){if(persistir()){if(window.NUBE)NUBE.cambio();return true}alert('No hay espacio suficiente en este celular para guardar esto. Borrá algunas fotos o documentos viejos (antes hacé un respaldo).');return false}
+const ia=ref=>window.NUBE?NUBE.imgAttr(ref):'src="'+esc(ref)+'"';
 const espacioMB=()=>((localStorage.getItem(KEY)||'').length*2/1048576);
 // Achica una imagen a máx. 'max' px y la devuelve como JPEG base64
 function achicar(file,max,q){return new Promise((ok,mal)=>{const im=new Image();im.onload=()=>{const z=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*z);c.height=Math.round(im.height*z);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>mal();im.src=URL.createObjectURL(file)})}
-function verImagen(src){const v=document.createElement('div');v.className='visor';v.innerHTML=`<img src="${src}" alt=""><button>✕ Cerrar</button>`;v.onclick=()=>v.remove();document.body.appendChild(v)}
+function verImagen(src){if(!src)return;const v=document.createElement('div');v.className='visor';v.innerHTML=`<img src="${src}" alt=""><button>✕ Cerrar</button>`;v.onclick=()=>v.remove();document.body.appendChild(v)}
 const masc=()=>S.mascotas.find(m=>m.id===vista.id);
 
 function estado(prox){ // devuelve [clase,texto]
@@ -73,9 +75,10 @@ function verGuia(){abrir(`<h3>✂️ Edades sugeridas para castrar</h3>
 <p class="espacio">Guía general basada en las recomendaciones de la AAHA (2019) para perros y la campaña “Feline Fix by Five” para gatos. La decisión final siempre es con tu veterinario.</p>
 <div class="fila"><button id="c">Cerrar</button></div>`);document.getElementById('c').onclick=cerrar}
 function edad(nac){if(!nac)return'';const a=new Date(nac+'T00:00:00'),h=new Date();let m=(h.getFullYear()-a.getFullYear())*12+h.getMonth()-a.getMonth();if(h.getDate()<a.getDate())m--;if(m<0)return'';return m<12?m+' meses':Math.floor(m/12)+' años'+(m%12?' '+m%12+' m':'')}
-const avatar=m=>m.foto?`<img class="foto" src="${m.foto}" alt="">`:`<span class="foto">${{Perro:'🐶',Gato:'🐱',Conejo:'🐰',Ave:'🐦'}[m.especie]||'🐾'}</span>`;
+const avatar=m=>m.foto?`<img class="foto" ${ia(m.foto)} alt="">`:`<span class="foto">${{Perro:'🐶',Gato:'🐱',Conejo:'🐰',Ave:'🐦'}[m.especie]||'🐾'}</span>`;
 
-function render(){
+function render(){pintarVista();if(window.NUBE)NUBE.hidratar(document)}
+function pintarVista(){
   const app=document.getElementById('app');
   if(!vista.id){
     const prox=proximos(S.mascotas);
@@ -86,7 +89,7 @@ function render(){
     app.querySelectorAll('.mascota').forEach(e=>e.onclick=()=>{vista={id:e.dataset.id,tab:'resumen'};render()});
     return;
   }
-  const m=masc();if(!m){vista.id=null;return render()}
+  const m=masc();if(!m){vista.id=null;return pintarVista()}
   const tabs=[['resumen','🐾 Resumen','var(--p)'],['historial','📜 Historial médico','#6b7a8f'],...Object.entries(SEC).map(([k,s])=>[k,s.n,s.c])];
   app.innerHTML=`<button id="atras" class="noprint">← Mis mascotas</button>
   <div class="card perfil"><div class="perfil-banda"></div>${avatar(m)}<div><h2>${esc(m.nombre)}</h2><small>${esc([m.especie,m.raza,m.sexo,edad(m.nac)].filter(Boolean).join(' · '))}</small></div></div>
@@ -160,11 +163,11 @@ function seccion(m,k){
   ${k==='peso'&&regs.length>1?'<div class="card"><canvas id="gr" width="700" height="280"></canvas></div>':''}
   <div class="card sec" style="--c:${s.c}">${regs.length?regs.map(r=>{const e=r.prox&&!r.hecho?estado(r.prox):null;return`<div class="reg"><div><b>${esc(r[s.tit])}${s.suf||''}</b> <small style="display:inline">${fmtF(r[s.orden])}</small>
   ${s.campos.filter(f=>!['nota'].includes(f.k)&&f.k!==s.tit&&f.k!==s.orden&&r[f.k]).map(f=>`<small>${f.l}: ${esc(f.t==='date'?fmtF(r[f.k]):r[f.k])}</small>`).join('')}
-  ${r.nota?`<small>📝 ${esc(r.nota)}</small>`:''}${r.imgs&&r.imgs.length?`<div class="minis">${r.imgs.map((im,i)=>`<img src="${im}" data-ver="${r.id}:${i}" alt="">`).join('')}</div>`:''}${e?`<span class="tag ${e[0]}">${e[1]}</span>`:''}</div>
+  ${r.nota?`<small>📝 ${esc(r.nota)}</small>`:''}${r.imgs&&r.imgs.length?`<div class="minis">${r.imgs.map((im,i)=>`<img ${ia(im)} data-ver="${r.id}:${i}" alt="">`).join('')}</div>`:''}${e?`<span class="tag ${e[0]}">${e[1]}</span>`:''}</div>
   <div class="noprint" style="white-space:nowrap"><button data-e="${r.id}">✏️</button> <button class="pel" data-d="${r.id}">🗑️</button></div></div>`}).join(''):'<div class="vacio">Sin registros todavía.</div>'}</div>`;
   document.getElementById('add').onclick=()=>formReg(m,k);
-  c.querySelectorAll('[data-ver]').forEach(im=>im.onclick=()=>verImagen(im.src));
-  if(s.imgs)c.insertAdjacentHTML('beforeend',`<p class="espacio">Espacio usado en este celular: ${espacioMB().toFixed(1)} MB de unos 5 MB.</p>`);
+  c.querySelectorAll('[data-ver]').forEach(im=>im.onclick=()=>{if(!im.dataset.sb||im.dataset.ok)verImagen(im.src)});
+  if(s.imgs)c.insertAdjacentHTML('beforeend',`<p class="espacio">${window.NUBE&&NUBE.activa()?'Tus fotos se guardan en la nube. Espacio usado en este celular: '+espacioMB().toFixed(1)+' MB.':'Espacio usado en este celular: '+espacioMB().toFixed(1)+' MB de unos 5 MB.'}</p>`);
   c.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>formReg(m,k,m[k].find(r=>r.id===b.dataset.e)));
   c.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('¿Eliminar este registro?')){m[k]=m[k].filter(r=>r.id!==b.dataset.d);guardar();render()}});
   if(k==='peso')grafica(regs.slice().reverse());
@@ -194,7 +197,7 @@ function formReg(m,k,r){
   abrir(`<h3>${s.n}</h3>${s.campos.map(f=>campoHTML(f,r[f.k]??(f.t==='date'&&f.req?hoyISO():''))).join('')}
   ${s.imgs?`<label>Fotos (podés elegir varias o tomarlas con la cámara)<input id="fimgs" type="file" accept="image/*" multiple></label><div class="minis" id="prev"></div><small class="espacio" id="cargando"></small>`:''}
   <div class="fila"><button id="c">Cancelar</button><button class="pri" id="g">Guardar</button></div>`);
-  const pintar=()=>{const p=document.getElementById('prev');if(!p)return;p.innerHTML=imgs.map((im,i)=>`<span class="mini-ed"><img src="${im}" alt=""><button data-q="${i}" title="Quitar">✕</button></span>`).join('');p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{imgs.splice(+b.dataset.q,1);pintar()})};
+  const pintar=()=>{const p=document.getElementById('prev');if(!p)return;p.innerHTML=imgs.map((im,i)=>`<span class="mini-ed"><img ${ia(im)} alt=""><button data-q="${i}" title="Quitar">✕</button></span>`).join('');p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{imgs.splice(+b.dataset.q,1);pintar()});if(window.NUBE)NUBE.hidratar(p)};
   if(s.imgs){pintar();document.getElementById('fimgs').onchange=async e=>{const fs=[...e.target.files];const cg=document.getElementById('cargando');cg.textContent='Preparando fotos...';
     for(const f of fs){try{imgs.push(await achicar(f,1400,.72))}catch(x){alert('No se pudo leer '+f.name+'. Solo se aceptan fotos o imágenes.')}}cg.textContent='';e.target.value='';pintar()}}
   document.getElementById('c').onclick=cerrar;
@@ -215,15 +218,17 @@ function formPerfil(m){
 function imprimir(){window.print()}
 
 // Respaldo
-document.getElementById('btnExport').onclick=()=>{
-  const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');
+document.getElementById('btnExport').onclick=async()=>{
+  let d=S;
+  if(window.NUBE){const x=await NUBE.respaldo(S);d=x.datos;if(x.faltan&&!confirm(x.faltan+' fotos no se pudieron incluir en el respaldo (no hay internet y no están guardadas en este celular). ¿Descargar igual? Esas fotos quedarán solo como referencia a la nube.'))return}
+  const b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download='libreta-mascotas-'+hoyISO()+'.json';a.click();
 };
 document.getElementById('btnImport').onclick=()=>document.getElementById('fileImport').click();
 document.getElementById('fileImport').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.mascotas))throw 0;
-    if(confirm('Esto REEMPLAZA los datos de este dispositivo. ¿Continuar?')){S=d;guardar();vista={id:null,tab:'resumen'};render()}}catch(x){alert('Archivo no válido')}};
+    if(confirm('Esto REEMPLAZA los datos de este dispositivo'+(window.NUBE&&NUBE.activa()?' y también lo que tenés en la nube':'')+'. ¿Continuar?')){S=d;guardar();vista={id:null,tab:'resumen'};render()}}catch(x){alert('Archivo no válido')}};
   r.readAsText(f);e.target.value='';
 };
 const TEMAS={menta:['Menta','#2f8f83'],rosa:['Rosa','#d9668f'],lavanda:['Lavanda','#8a6cd1'],cielo:['Cielo','#3c8dd6'],durazno:['Durazno','#e07b4f'],cafe:['Café','#8c6a4f']};
@@ -248,3 +253,4 @@ function portada(){
 // portada(); // desactivada a pedido de Nancy (no la convenció); se puede reactivar
 document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')cerrar()};
 render();
+if(window.NUBE)NUBE.iniciar({leer:()=>S,poner:d=>{S=d;persistir();render()},persistir,abrir,cerrar,ocupado:()=>!document.getElementById('modal').hidden&&!document.querySelector('#modalBox .nube-panel'),render});

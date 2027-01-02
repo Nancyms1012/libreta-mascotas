@@ -9,7 +9,7 @@ const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://libreta.test/',b
 }});
 const w=dom.window;
 const s=w.document.createElement('script');
-s.textContent=fs.readFileSync(path.join(raiz,'app.js'),'utf8');
+s.textContent=fs.readFileSync(path.join(raiz,'nube.js'),'utf8')+'\n'+fs.readFileSync(path.join(raiz,'app.js'),'utf8');
 w.document.body.appendChild(s);
 assert(w.document.getElementById('app').innerHTML.includes('Firulais'),'render() no pintó el nombre de la mascota');
 console.log('OK humo');
